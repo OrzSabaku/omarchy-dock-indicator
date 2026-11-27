@@ -6,7 +6,7 @@ Dock Indicator is based on Omarchy’s floating-workspace dock. It reads the exi
 
 Right-click the app grid icon and select **Window dots** to show a mark for each window. Filled dots are open windows and hollow dots are minimized windows. A plus sign means more windows than fit beside the icon. Turn the setting off to return to the single line.
 
-Right-click an app icon to see its window titles. Select a title to focus that window or restore it from the dock. A hollow circle marks a minimized window. If several windows have the same title, each has its own row. Windows with an empty title use the app name. Scroll the list to reach additional windows.
+Right-click an app icon to see its window titles. Select a title to focus that window or restore it from the dock. The workspace number is shown beside each title. A hollow circle marks a minimized window and its number shows where it was minimized. If Omarchy has no record of its previous workspace, the number is omitted. If several windows have the same title, each has its own row. Windows with an empty title use the app name. Scroll the list to reach additional windows.
 
 ## Installation
 

@@ -89,11 +89,13 @@ Item {
       if (!toplevel || !toplevel.appId || toplevel.parent) continue
       var entry = root.entryForAppId(toplevel.appId)
       var workspace = toplevels[i].workspace
+      var minimized = !!workspace && DockModel.isMinimizedWorkspace(workspace.name)
       windows.push({
         key: entry ? entry.id : toplevel.appId,
         hasEntry: !!entry && !entry.noDisplay,
         workspaceId: workspace ? workspace.id : -1,
-        minimized: !!workspace && DockModel.isMinimizedWorkspace(workspace.name),
+        minimized: minimized,
+        labelWorkspaceId: minimized ? DockModel.minimizedFrom(toplevels[i].lastIpcObject?.tags) : (workspace?.id ?? -1),
         address: toplevels[i].address,
         toplevel: toplevel
       })

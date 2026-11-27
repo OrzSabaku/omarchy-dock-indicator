@@ -145,6 +145,8 @@ PanelWindow {
   Component.onCompleted: if (dock) dock.readMode(workspaceId)
 
   function openMenu(slot) {
+    // Quickshell updates workspace membership before the IPC snapshot of window tags.
+    Hyprland.refreshToplevels()
     window.settingsMenu = false
     window.menuSlot = slot
   }
@@ -658,6 +660,8 @@ PanelWindow {
           width: windowList.width
           readonly property string title: (modelData.toplevel?.title ?? "").replace(/\s+/g, " ").trim()
           text: (modelData.minimized ? "○  " : "●  ") + (title || window.dock.entryFor(menu.item)?.name || menu.item?.key || "")
+          trailingText: modelData.labelWorkspaceId > 0
+            ? strings.t("workspaceLabel").arg(Commons.I18n.formatNumber(modelData.labelWorkspaceId)) : ""
           onTriggered: window.dock.bringForward(modelData)
         }
       }
@@ -686,6 +690,7 @@ PanelWindow {
     id: row
 
     property string text: ""
+    property string trailingText: ""
     property bool checked: false
     signal triggered()
 
@@ -699,8 +704,8 @@ PanelWindow {
       anchors.left: parent.left
       anchors.leftMargin: Style.spacing.controlPaddingX
       textFormat: Text.PlainText
-      anchors.right: parent.right
-      anchors.rightMargin: Style.spacing.controlPaddingX + (row.checked ? Style.space(14) : 0)
+      anchors.right: suffix.left
+      anchors.rightMargin: suffix.visible ? Style.spacing.sm : 0
       elide: Text.ElideRight
       maximumLineCount: 1
       text: row.text
@@ -710,13 +715,14 @@ PanelWindow {
     }
 
     Text {
-      visible: row.checked
+      id: suffix
+      visible: row.checked || row.trailingText.length > 0
       anchors.verticalCenter: parent.verticalCenter
       anchors.right: parent.right
       anchors.rightMargin: Style.spacing.controlPaddingX
       textFormat: Text.PlainText
-      text: "✓"
-      color: Commons.Color.accent
+      text: row.checked ? "✓" : row.trailingText
+      color: row.checked ? Commons.Color.accent : Commons.Color.popups.text
       font.family: Style.font.family
       font.pixelSize: Style.font.body
     }

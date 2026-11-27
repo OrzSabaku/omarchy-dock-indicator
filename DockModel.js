@@ -48,6 +48,15 @@ function isMinimizedWorkspace(name) {
   return String(name || "") === MINIMIZED_WORKSPACE
 }
 
+// Omarchy records the numbered workspace before moving a window to the dock.
+function minimizedFrom(tags) {
+  for (var tag of tags || []) {
+    var match = /^omarchy-minimized-from-([1-9][0-9]*)$/.exec(tag)
+    if (match) return Number(match[1])
+  }
+  return -1
+}
+
 // A terminal app's window carries the app id its launcher gave the terminal,
 // which no desktop entry names as its class. The entry that passes that app id
 // claims it, and so does a terminal entry for the command Omarchy's TUI
