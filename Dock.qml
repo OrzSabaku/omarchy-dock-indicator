@@ -19,15 +19,16 @@ Item {
   readonly property var appLibrary: localApps
 
   component DockSettings: FileView {
-    property var dock: ({})
+    property var config: ({})
+    readonly property var dock: config.dock || ({})
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
     onLoaded: {
-      try { dock = JSON.parse(text()).dock || ({}) }
+      try { config = JSON.parse(text()) || ({}) }
       catch (error) { console.warn("Invalid dock settings:", error) }
     }
-    onLoadFailed: dock = ({})
+    onLoadFailed: config = ({})
   }
   DockSettings { id: defaults; path: Quickshell.env("OMARCHY_PATH") + "/config/omarchy/shell.json" }
   DockSettings { id: overrides; path: Quickshell.env("HOME") + "/.config/omarchy/shell.json" }
@@ -36,6 +37,12 @@ Item {
   readonly property string position: DockModel.normalizePosition(dockConfig.position)
   readonly property bool vertical: DockModel.isVertical(position)
   readonly property bool autohide: dockConfig.autohide === true
+
+  readonly property var pluginSettings: (overrides.config.plugins || []).find(entry => entry.id === "sabaku.dock") || ({})
+  readonly property bool windowMarks: pluginSettings.windowMarks === true
+  function toggleWindowMarks() {
+    if (shell) shell.updateEntryInline("sabaku.dock", Object.assign({}, pluginSettings, {windowMarks: !windowMarks}))
+  }
 
   // The dock's order for the session, as desktop ids, set when the user moves
   // an app: a drag moves it, and keeping it in the dock puts it at the end. An

@@ -55,9 +55,11 @@ PanelWindow {
   readonly property int slotSize: iconSize + iconInset * 2
   // A pinned app that is not running is drawn faded.
   readonly property real idleOpacity: 0.7
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
   // Room inward of the dock for its menus: the tallest, the apps button's,
-  // has five rows.
-  readonly property int popupRoom: Style.spacing.popupRowHeight * 5 + Style.spacing.sm * 2 + Style.normalBorderWidth * 2 + gap * 2
+  // has six rows.
+  readonly property int popupRoom: Style.spacing.popupRowHeight * 6 + Style.spacing.sm * 2 + Style.normalBorderWidth * 2 + gap * 2
   // Icons pop away from the screen edge.
   readonly property int popOrigin: position === "top" ? Item.Top
     : position === "left" ? Item.Left
@@ -517,21 +519,66 @@ PanelWindow {
       Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
     }
 
-    Rectangle {
-      readonly property int length: Math.round(window.iconSize * 0.55)
-      readonly property int thickness: Math.max(2, Style.space(4))
+    Item {
+      id: indicator
+      readonly property bool dots: !!window.dock && window.dock.windowMarks
+      readonly property int diameter: Math.max(4, Style.space(6))
+      readonly property int spacing: Style.space(2)
+      readonly property int capacity: Math.max(2, Math.floor((window.slotSize - spacing) / (diameter + spacing)))
+      readonly property int count: Math.min(appSlot.windowCount, capacity)
+      readonly property int length: dots ? count * (diameter + spacing) - spacing : Math.round(window.iconSize * 0.55)
+      readonly property int thickness: dots ? diameter : Math.max(2, Style.space(4))
 
       visible: appSlot.windowCount > 0
-      width: window.vertical ? thickness : length
-      height: window.vertical ? length : thickness
-      radius: thickness / 2
-      color: Commons.Color.accent
+      width: window.vertical ? thickness : Math.max(0, length)
+      height: window.vertical ? Math.max(0, length) : thickness
       x: window.vertical
         ? (window.position === "left" ? window.iconInset / 2 : appSlot.width - window.iconInset / 2) - width / 2
         : (appSlot.width - width) / 2 + appSlot.displayedShift
       y: window.vertical
         ? (appSlot.height - height) / 2 + appSlot.displayedShift
         : (window.position === "top" ? window.iconInset / 2 : appSlot.height - window.iconInset / 2) - height / 2
+
+      Rectangle {
+        anchors.fill: parent
+        visible: !indicator.dots
+        radius: indicator.thickness / 2
+        color: Commons.Color.accent
+      }
+
+      Repeater {
+        model: indicator.dots ? indicator.count : 0
+        delegate: Item {
+          required property int index
+          readonly property bool overflow: index === indicator.capacity - 1 && appSlot.windowCount > indicator.capacity
+          width: indicator.diameter
+          height: width
+          x: window.vertical ? 0 : index * (width + indicator.spacing)
+          y: window.vertical ? index * (height + indicator.spacing) : 0
+          Rectangle {
+            anchors.fill: parent
+            visible: !parent.overflow
+            radius: width / 2
+            border.color: Commons.Color.accent
+            border.width: Math.max(1, Style.space(1))
+            color: appSlot.modelData?.windows[parent.index]?.minimized ? "transparent" : Commons.Color.accent
+          }
+          Rectangle {
+            visible: parent.overflow
+            anchors.centerIn: parent
+            width: parent.width
+            height: Math.max(1, Style.space(1))
+            color: Commons.Color.accent
+          }
+          Rectangle {
+            visible: parent.overflow
+            anchors.centerIn: parent
+            width: Math.max(1, Style.space(1))
+            height: parent.height
+            color: Commons.Color.accent
+          }
+        }
+      }
     }
 
     // With animations off it holds still rather than spinning through
@@ -587,6 +634,13 @@ PanelWindow {
         text: Commons.I18n.t("dock.autoHide")
         checked: window.autohide
         onTriggered: Util.execDetached("omarchy-dock autohide " + (window.autohide ? "off" : "on"))
+      }
+
+      MenuRow {
+        visible: window.settingsMenu
+        text: strings.t("windowMarks")
+        checked: !!window.dock && window.dock.windowMarks
+        onTriggered: window.dock.toggleWindowMarks()
       }
 
       MenuRow {
