@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "sabaku.dock",
+  "name": "Dock Indicator",
+  "version": "1.0.0",
+  "author": "OrzSabaku and Omarchy contributors",
+  "description": "Marks running apps in the floating-workspace dock, including apps with all windows minimized.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Dock.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.dock"
+  }
+}
