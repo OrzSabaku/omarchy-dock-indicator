@@ -6,6 +6,8 @@ Dock Indicator is based on Omarchy’s floating-workspace dock. It reads the exi
 
 Right-click the app grid icon and select **Window dots** to show a mark for each window. Filled dots are open windows and hollow dots are minimized windows. A plus sign means more windows than fit beside the icon. Turn the setting off to return to the single line.
 
+Right-click an app icon to see its window titles. Select a title to focus that window or restore it from the dock. A hollow circle marks a minimized window. If several windows have the same title, each has its own row. Windows with an empty title use the app name. Scroll the list to reach additional windows.
+
 ## Installation
 
 Requires Omarchy Quattro with the built-in dock, Hyprland and Omarchy Shell (Quickshell). Tested on Omarchy 4.5.0-3. All runtime dependencies ship with that installation.

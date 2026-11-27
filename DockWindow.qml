@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -57,9 +58,10 @@ PanelWindow {
   readonly property real idleOpacity: 0.7
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  // Room inward of the dock for its menus: the tallest, the apps button's,
-  // has six rows.
-  readonly property int popupRoom: Style.spacing.popupRowHeight * 6 + Style.spacing.sm * 2 + Style.normalBorderWidth * 2 + gap * 2
+  readonly property int titleMenuWidth: Math.min(Style.space(340), screen.width - slotSize - gap * 3)
+  readonly property int titleRows: Math.max(1, Math.min(7, Math.floor((screen.height - slotSize - gap * 4 - Style.spacing.sm * 2) / Style.spacing.popupRowHeight) - 3))
+  readonly property int popupRoom: window.vertical ? Math.max(titleMenuWidth, Style.space(160)) + gap * 2
+    : Style.spacing.popupRowHeight * Math.max(6, titleRows + 3) + Style.spacing.sm * 2 + Style.normalBorderWidth * 2 + gap * 2
   // Icons pop away from the screen edge.
   readonly property int popOrigin: position === "top" ? Item.Top
     : position === "left" ? Item.Left
@@ -129,7 +131,7 @@ PanelWindow {
     var count = window.dock ? window.dock.itemModel.count : 0
     return Math.max(0, Math.min(count, Math.round((along - first) / window.slotSize)))
   }
-  property var menuItem: null
+  readonly property var menuItem: !settingsMenu && menuSlot ? (menuSlot.modelData ?? null) : null
   property Item menuSlot: null
   // The apps button's menu: where the dock sits and whether it hides.
   property bool settingsMenu: false
@@ -142,14 +144,12 @@ PanelWindow {
   }
   Component.onCompleted: if (dock) dock.readMode(workspaceId)
 
-  function openMenu(item, slot) {
+  function openMenu(slot) {
     window.settingsMenu = false
-    window.menuItem = item
     window.menuSlot = slot
   }
 
   function openSettingsMenu(slot) {
-    window.menuItem = null
     window.settingsMenu = true
     window.menuSlot = slot
   }
@@ -168,7 +168,6 @@ PanelWindow {
   }
 
   function closeMenu() {
-    window.menuItem = null
     window.settingsMenu = false
     window.menuSlot = null
     if (window.autohide) hideTimer.restart()
@@ -487,7 +486,7 @@ PanelWindow {
         return
       }
       if (event.button === Qt.RightButton) {
-        window.openMenu(appSlot.modelData, appSlot)
+        window.openMenu(appSlot)
         return
       }
       window.closeMenu()
@@ -601,7 +600,7 @@ PanelWindow {
     readonly property bool running: !!item && item.windows.length > 0
 
     visible: window.contentShown && (!!item || window.settingsMenu)
-    width: Math.max(Style.space(140), menuColumn.implicitWidth) + padding * 2
+    width: running ? window.titleMenuWidth : Style.space(140) + padding * 2
     height: menuColumn.implicitHeight + padding * 2
     x: window.popupX(window.menuSlot, menu)
     y: window.popupY(window.menuSlot, menu)
@@ -643,6 +642,26 @@ PanelWindow {
         onTriggered: window.dock.toggleWindowMarks()
       }
 
+      ListView {
+        id: windowList
+        visible: count > 0
+        width: menuColumn.width
+        height: Math.min(count, window.titleRows) * Style.spacing.popupRowHeight
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        model: menu.item?.windows ?? []
+        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: windowList.interactive ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff }
+
+        delegate: MenuRow {
+          required property var modelData
+          width: windowList.width
+          readonly property string title: (modelData.toplevel?.title ?? "").replace(/\s+/g, " ").trim()
+          text: (modelData.minimized ? "○  " : "●  ") + (title || window.dock.entryFor(menu.item)?.name || menu.item?.key || "")
+          onTriggered: window.dock.bringForward(modelData)
+        }
+      }
+
       MenuRow {
         visible: menu.hasEntry && menu.running
         text: Commons.I18n.t("dock.newWindow")
@@ -680,6 +699,10 @@ PanelWindow {
       anchors.left: parent.left
       anchors.leftMargin: Style.spacing.controlPaddingX
       textFormat: Text.PlainText
+      anchors.right: parent.right
+      anchors.rightMargin: Style.spacing.controlPaddingX + (row.checked ? Style.space(14) : 0)
+      elide: Text.ElideRight
+      maximumLineCount: 1
       text: row.text
       color: Commons.Color.popups.text
       font.family: Style.font.family
